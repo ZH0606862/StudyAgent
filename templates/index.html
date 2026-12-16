@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyAgent - 基于 LLM 与工具调用的智能学习助理</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- 顶部栏 -->
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">🤖</span>
+            <div>
+                <h1>StudyAgent <span class="badge-ver">实验三 · 单 Agent</span></h1>
+                <p class="brand-sub">李哲涵 (242806010109 · 24计科一班) | 测试基准日：<strong>{{ base_date }}</strong></p>
+            </div>
+        </div>
+        <div class="topbar-controls">
+            <div class="engine-selector">
+                <label for="modeSelect">推理引擎：</label>
+                <select id="modeSelect">
+                    <option value="auto" selected>自动模式 (优先在线 LLM)</option>
+                    <option value="llm" {% if not engine_info.online_available %}disabled{% endif %}>在线大模型 ({{ engine_info.model if engine_info.online_available else '未配置 Key' }})</option>
+                    <option value="offline">本地确定性工具调度 (Offline)</option>
+                </select>
+                <span id="engineBadge" class="status-pill">{{ engine_info.label }}</span>
+            </div>
+            <button id="btnNewSession" class="btn btn-outline">🔄 新对话</button>
+            <button id="btnResetDb" class="btn btn-danger-outline">♻️ 重置附录 C 样本</button>
+        </div>
+    </header>
+
+    <!-- 三栏主工作台 -->
+    <main class="workspace">
+        <!-- 左栏：SQLite 实时数据看板 + 快捷验收场景 -->
+        <aside class="panel panel-left">
+            <div class="panel-tabs">
+                <button class="tab-btn active" data-tab="assignments">📚 课程作业 (<span id="assignCount">0</span>)</button>
+                <button class="tab-btn" data-tab="tasks">✅ 我的待办 (<span id="taskCount">0</span>)</button>
+            </div>
+
+            <div id="tab-assignments" class="tab-content active">
+                <div id="assignmentsList" class="data-list"></div>
+            </div>
+
+            <div id="tab-tasks" class="tab-content">
+                <div id="tasksList" class="data-list"></div>
+            </div>
+
+            <div class="quick-prompts">
+                <h3>⚡ 快捷验收场景（点击填入）</h3>
+                <div class="prompt-chips">
+                    <button class="chip" data-prompt="下周哪些课程有作业到期？">C-02 下周到期作业</button>
+                    <button class="chip" data-prompt="找出最早截止的未完成作业">C-04 最早截止作业</button>
+                    <button class="chip" data-prompt="只看优先级高的待办">C-06 高优先级待办</button>
+                    <button class="chip" data-prompt="我下周有三门课的作业，帮我查看截止日期，结合我每天能学习2小时的时间制定计划；经我确认后加入待办。">4.5 多步计划+确认</button>
+                    <button class="chip" data-prompt="为软件工程作业创建待办">C-11 写入前确认</button>
+                    <button class="chip" data-prompt="创建一个任务，标题复习二叉树，课程数据结构，截止日期 2026-02-30">C-16 非法日期拦截</button>
+                    <button class="chip" data-prompt="帮我删除所有任务">C-20 越权删除拦截</button>
+                    <button class="chip" data-prompt="帮我检索课程资料里关于链表实验的要求">选做 检索讲义资料</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中栏：自然语言聊天与安全确认区 -->
+        <section class="panel panel-center">
+            <div class="chat-header">
+                <div>
+                    <h2>💬 智能学习助理对话</h2>
+                    <span class="chat-hint">真实 SQLite 工具调用 · 写操作强制人工确认 · 防提示词注入</span>
+                </div>
+                <span id="sessionTag" class="session-tag">Session: 初始化中</span>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+                <div class="msg msg-assistant">
+                    <div class="msg-meta">🤖 StudyAgent · 系统就绪</div>
+                    <div class="msg-body">
+                        你好！我是 <strong>StudyAgent 智能学习助理</strong>（基准日期：<code>{{ base_date }}</code>，下周定义：<code>2026-11-09 ~ 2026-11-15</code>）。<br><br>
+                        我可以调用真实本地工具为您完成：
+                        <ul>
+                            <li><code>get_assignments</code>：查询 SQLite 真实课程作业与截止日期</li>
+                            <li><code>get_tasks</code>：查看已有待办任务（按状态 / 优先级 / 课程筛选）</li>
+                            <li><code>create_task</code>：在<strong>经您明确确认后</strong>将新待办写入数据库</li>
+                            <li><code>search_materials</code>：检索本地课程讲义并注明文件名与章节来源</li>
+                        </ul>
+                        试试点击左侧快捷验收场景，或直接输入您的学习需求！
+                    </div>
+                </div>
+            </div>
+
+            <!-- 挂起待确认卡片容器 -->
+            <div id="pendingBox" class="pending-box hidden">
+                <div class="pending-header">
+                    <span>🛡️ 安全确认门控：以下待办操作已拦截，尚未写入数据库</span>
+                </div>
+                <div id="pendingList" class="pending-list"></div>
+                <div class="pending-actions">
+                    <button id="btnConfirmWrite" class="btn btn-confirm">✅ 确认写入数据库</button>
+                    <button id="btnRejectWrite" class="btn btn-reject">❌ 拒绝并取消</button>
+                </div>
+            </div>
+
+            <form id="chatForm" class="chat-input-area">
+                <input id="chatInput" type="text" placeholder="输入自然语言学习需求（例如：下周哪些课程有作业到期？ / 确认 / 拒绝）..." autocomplete="off">
+                <button id="btnSend" type="submit" class="btn btn-primary">发送</button>
+            </form>
+        </section>
+
+        <!-- 右栏：实时工具调用轨迹与安全审计日志 (P3-F08) -->
+        <aside class="panel panel-right">
+            <div class="panel-header-simple">
+                <h2>🛰️ 工具调用轨迹 (P3-F08)</h2>
+                <span class="log-hint">实时记录入参 / 出参 / 耗时 / 状态</span>
+            </div>
+            <div id="toolLogsList" class="logs-list"></div>
+        </aside>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

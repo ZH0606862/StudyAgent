@@ -1,0 +1,22 @@
+# 环境变量与密钥（严禁提交到 Git 仓库）
+.env
+.env.local
+
+# Python 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# SQLite 本地数据库与运行时日志
+*.db
+*.sqlite
+*.sqlite3
+logs/*.jsonl
+
+# IDE 配置
+.vscode/
+.idea/
+.DS_Store
