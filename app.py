@@ -25,6 +25,7 @@ from agent import StudyAgent
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "studyagent-secret-key-2026")
 app.config["DATABASE"] = os.environ.get("STUDYAGENT_DB_PATH", DEFAULT_DB_PATH)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 ensure_db_ready(app.config["DATABASE"])
 study_agent = StudyAgent(db_path=app.config["DATABASE"])
