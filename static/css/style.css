@@ -233,10 +233,15 @@ body {
     border-left: 3px solid var(--warning);
     background: #fffbeb;
     padding: 6px 10px;
-    margin-top: 8px;
+    margin: 6px 0;
     border-radius: 4px;
     font-size: 12.5px;
 }
+.md-heading { font-weight: 700; font-size: 14.5px; color: #1e293b; margin: 10px 0 4px; }
+.md-hr { border: none; border-top: 1px dashed #cbd5e1; margin: 8px 0; }
+.md-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+.md-table th, .md-table td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; }
+.md-table th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
 
 .trace-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
 .trace-pill { font-size: 11px; background: #eef2ff; color: #3730a3; padding: 2px 7px; border-radius: 4px; font-family: Consolas, monospace; }

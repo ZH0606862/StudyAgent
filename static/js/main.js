@@ -29,13 +29,50 @@
     }
 
     function renderMarkdownLite(text) {
-        let html = escapeHtml(text);
-        html = html.replace(/^### (.+)$/gm, "<strong>$1</strong>");
-        html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-        html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-        html = html.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>");
-        html = html.replace(/\n/g, "<br>");
-        return html;
+        const lines = String(text ?? "").split("\n");
+        const out = [];
+        let i = 0;
+
+        const fmtInline = (s) => {
+            let r = escapeHtml(s);
+            r = r.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+            r = r.replace(/`([^`]+)`/g, "<code>$1</code>");
+            return r;
+        };
+
+        while (i < lines.length) {
+            const line = lines[i];
+            // Markdown 表格块
+            if (line.trim().startsWith("|") && i + 1 < lines.length && /^\s*\|[-:\s|]+\|\s*$/.test(lines[i + 1])) {
+                const headers = line.trim().slice(1, -1).split("|").map(c => c.trim());
+                i += 2;
+                const rows = [];
+                while (i < lines.length && lines[i].trim().startsWith("|")) {
+                    const cells = lines[i].trim().slice(1, -1).split("|").map(c => c.trim());
+                    rows.push(cells);
+                    i++;
+                }
+                let tbl = '<table class="md-table"><thead><tr>' +
+                    headers.map(h => `<th>${fmtInline(h)}</th>`).join("") +
+                    "</tr></thead><tbody>" +
+                    rows.map(r => "<tr>" + r.map(c => `<td>${fmtInline(c)}</td>`).join("") + "</tr>").join("") +
+                    "</tbody></table>";
+                out.push(tbl);
+                continue;
+            }
+            if (/^#{1,4}\s+/.test(line)) {
+                const title = line.replace(/^#{1,4}\s+/, "");
+                out.push(`<div class="md-heading">${fmtInline(title)}</div>`);
+            } else if (/^>\s?/.test(line)) {
+                out.push(`<blockquote>${fmtInline(line.replace(/^>\s?/, ""))}</blockquote>`);
+            } else if (/^---+$/.test(line.trim())) {
+                out.push('<hr class="md-hr">');
+            } else {
+                out.push(fmtInline(line) + "<br>");
+            }
+            i++;
+        }
+        return out.join("");
     }
 
     function renderAssignments(list) {
